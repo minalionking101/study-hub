@@ -14,7 +14,8 @@ $('ag').onclick=()=>{localStorage.setItem('sh_guest','1');$('auth').style.displa
 let roomP=null;
 const rs=document.createElement('div');rs.className='mut';rs.style.cssText='font-size:12px;margin-bottom:6px';const wh=$('who');if(wh)wh.insertAdjacentElement('afterend',rs);const st=t=>{rs.textContent=t};st('Live connection: connecting...');
 async function room(uid){const se=await sessP;try{sb.realtime.setAuth(se.access_token)}catch(e){}
-const map={},pos={},cbs=[],chat=[];let ch=null,ok=false,lastM='',tries=0,gen=0,rt=null,first=null;
+const map={},pos={},cbs=[],chat=[];let lastEv='';try{if(sb.realtime.onClose)sb.realtime.onClose(e=>{lastEv=' [socket closed'+(e&&e.code?' code '+e.code:'')+']'});if(sb.realtime.onError)sb.realtime.onError(()=>{lastEv=' [socket error]'})}catch(e){}
+let ch=null,ok=false,lastM='',tries=0,gen=0,rt=null,first=null;
 const peers=()=>{const ps=ch.presenceState(),ks=Object.keys(ps);Object.keys(map).forEach(k=>{if(!ps[k])delete map[k]});return ks.map(k=>{const m=Object.assign({},ps[k][ps[k].length-1]);delete m.presence_ref;const e=map[k]||(map[k]={peer:k,isMe:k==uid,presence:{}}),o=e.presence;for(const x in o)if(x!='x'&&x!='y')delete o[x];Object.assign(o,m);if(pos[k]){o.x=pos[k].x;o.y=pos[k].y}return e})};
 const sendPos=()=>{if(ok&&pos[uid])ch.send({type:'broadcast',event:'pos',payload:{x:pos[uid].x,y:pos[uid].y,__p:uid}}).catch(()=>{})};
 setInterval(sendPos,2000);
@@ -26,7 +27,7 @@ ch.on('presence',{event:'sync'},()=>{const p=peers();cbs.forEach(f=>f({peers:p})
 ch.on('presence',{event:'join'},()=>sendPos());
 ch.on('broadcast',{event:'pos'},m=>{const d=m.payload||{};if(d.__p){pos[d.__p]={x:d.x,y:d.y};const e=map[d.__p];if(e){e.presence.x=d.x;e.presence.y=d.y}}});
 ch.on('broadcast',{event:'chat'},m=>{const d=m.payload||{};chat.forEach(f=>f({data:d,isMe:false,peer:d.__p,by:null}))});
-const fail=t=>{ok=false;st(t);if(rt||tries>=8)return;rt=setTimeout(()=>{rt=null;tries++;st('Live connection: reconnecting ('+tries+')...');try{sb.removeChannel(ch)}catch(e){}make()},2000*Math.min(tries+1,5))};
+const fail=t=>{ok=false;st(t+lastEv);if(rt||tries>=8)return;rt=setTimeout(()=>{rt=null;tries++;st('Live connection: reconnecting ('+tries+')...');try{sb.removeChannel(ch)}catch(e){}make()},2000*Math.min(tries+1,5))};
 ch.subscribe((s,err)=>{if(my!=gen)return;if(s=='SUBSCRIBED'){ok=true;tries=0;lastM='';st('Live connection: connected \u2713');ch.track({v:false}).catch(()=>{});if(first){first(api);first=null}}
 else if(s=='CHANNEL_ERROR'||s=='TIMED_OUT')fail('Live connection failed ('+s+(err&&err.message?': '+err.message:'')+'). Retrying...');
 else if(s=='CLOSED')fail('Live connection closed. Retrying...')})}
