@@ -14,15 +14,23 @@ $('ag').onclick=()=>{localStorage.setItem('sh_guest','1');$('auth').style.displa
 let roomP=null;
 const rs=document.createElement('div');rs.className='mut';rs.style.cssText='font-size:12px;margin-bottom:6px';const wh=$('who');if(wh)wh.insertAdjacentElement('afterend',rs);const st=t=>{rs.textContent=t};st('Live connection: connecting...');
 async function room(uid){const se=await sessP;try{sb.realtime.setAuth(se.access_token)}catch(e){}
-const ch=sb.channel('studyhub-world',{config:{private:true,presence:{key:uid},broadcast:{self:false}}});let ok=false;const cbs=[],chat=[];
-const peers=()=>{const ps=ch.presenceState();return Object.keys(ps).map(k=>({peer:k,isMe:k==uid,presence:ps[k][ps[k].length-1]||{}}))};
+const map={},pos={},cbs=[],chat=[];let ch=null,ok=false,lastM='',tries=0,gen=0,rt=null,first=null;
+const peers=()=>{const ps=ch.presenceState(),ks=Object.keys(ps);Object.keys(map).forEach(k=>{if(!ps[k])delete map[k]});return ks.map(k=>{const m=Object.assign({},ps[k][ps[k].length-1]);delete m.presence_ref;const e=map[k]||(map[k]={peer:k,isMe:k==uid,presence:{}}),o=e.presence;for(const x in o)if(x!='x'&&x!='y')delete o[x];Object.assign(o,m);if(pos[k]){o.x=pos[k].x;o.y=pos[k].y}return e})};
+const sendPos=()=>{if(ok&&pos[uid])ch.send({type:'broadcast',event:'pos',payload:{x:pos[uid].x,y:pos[uid].y,__p:uid}}).catch(()=>{})};
+setInterval(sendPos,2000);
+const api={peers,onPeers:f=>{cbs.push(f)},on:(t,f)=>{if(t=='chat')chat.push(f)},
+presence:o=>{if(!ok)return Promise.resolve();const m=Object.assign({},o),x=m.x,y=m.y;delete m.x;delete m.y;pos[uid]={x,y};sendPos();const k=JSON.stringify(m);if(k!=lastM){lastM=k;return ch.track(m)}return Promise.resolve()},
+emit:(t,d)=>ok?ch.send({type:'broadcast',event:t,payload:Object.assign({},d,{__p:uid})}):Promise.resolve()};
+function make(){const my=++gen;ch=sb.channel('studyhub-world',{config:{private:true,presence:{key:uid},broadcast:{self:false}}});
 ch.on('presence',{event:'sync'},()=>{const p=peers();cbs.forEach(f=>f({peers:p}))});
+ch.on('presence',{event:'join'},()=>sendPos());
+ch.on('broadcast',{event:'pos'},m=>{const d=m.payload||{};if(d.__p){pos[d.__p]={x:d.x,y:d.y};const e=map[d.__p];if(e){e.presence.x=d.x;e.presence.y=d.y}}});
 ch.on('broadcast',{event:'chat'},m=>{const d=m.payload||{};chat.forEach(f=>f({data:d,isMe:false,peer:d.__p,by:null}))});
-const api={peers,onPeers:f=>{cbs.push(f)},on:(t,f)=>{if(t=='chat')chat.push(f)},presence:o=>ok?ch.track(o):Promise.resolve(),emit:(t,d)=>ok?ch.send({type:'broadcast',event:t,payload:Object.assign({},d,{__p:uid})}):Promise.resolve()};
-return new Promise(res=>{const t=setTimeout(()=>{st('Live connection: no answer. Run the extra SQL (realtime policies) and reload.');res(api)},8000);
-ch.subscribe((s,err)=>{if(s=='SUBSCRIBED'){ok=true;clearTimeout(t);st('Live connection: connected \u2713');ch.track({v:false}).catch(()=>{});res(api)}
-else if(s=='CHANNEL_ERROR'||s=='TIMED_OUT'){ok=false;st('Live connection failed ('+s+(err&&err.message?': '+err.message:'')+'). Run the extra SQL (realtime policies) and reload.')}
-else if(s=='CLOSED'){ok=false;st('Live connection closed.')}})})}
+const fail=t=>{ok=false;st(t);if(rt||tries>=8)return;rt=setTimeout(()=>{rt=null;tries++;st('Live connection: reconnecting ('+tries+')...');try{sb.removeChannel(ch)}catch(e){}make()},2000*Math.min(tries+1,5))};
+ch.subscribe((s,err)=>{if(my!=gen)return;if(s=='SUBSCRIBED'){ok=true;tries=0;lastM='';st('Live connection: connected \u2713');ch.track({v:false}).catch(()=>{});if(first){first(api);first=null}}
+else if(s=='CHANNEL_ERROR'||s=='TIMED_OUT')fail('Live connection failed ('+s+(err&&err.message?': '+err.message:'')+'). Retrying...');
+else if(s=='CLOSED')fail('Live connection closed. Retrying...')})}
+return new Promise(res=>{first=res;setTimeout(()=>{if(first){first=null;st('Live connection: no answer yet. Run the realtime SQL policies and reload.');res(api)}},8000);make()})}
 window.claude={use:async n=>{const ses=await sessP;if(!ses)return null;const uid=ses.user.id;
 if(n=='user')return{id:async()=>uid,me:async()=>({name:(ses.user.email||'you').split('@')[0]})};
 if(n=='db')return{doc:()=>({get:async()=>{const r=await sb.from('profiles').select('data').eq('user_id',uid).maybeSingle();if(r.error)throw r.error;return{exists:!!r.data,data:()=>r.data&&r.data.data}},
