@@ -1,14 +1,14 @@
-STUDY HUB - installable app (PWA)
+STUDY HUB - Supabase edition (accounts + live multiplayer)
 
-1) Put this folder on any HTTPS host (Netlify Drop, GitHub Pages, Cloudflare Pages are free).
-   To test on your PC first: open a terminal in this folder and run:  python -m http.server 8000
-   then open http://localhost:8000
-2) Open the HTTPS address and install it:
-   Windows  : Edge or Chrome -> install icon in the address bar (or menu -> Apps -> Install this site as an app)
-   Android  : Chrome -> menu -> Install app / Add to Home screen
-   iPhone/iPad : Safari -> Share -> Add to Home Screen
-   Huawei tablet : Huawei Browser (or Chrome) -> menu -> Add to Home screen / Install
-3) Store packages (optional): upload the HTTPS address to pwabuilder.com to get an Android APK/AAB and a Windows package. iOS store apps need a Mac and an Apple developer account.
+1. supabase.com -> New project (free). Wait until it is ready.
+2. SQL Editor -> New query -> paste schema.sql -> Run.
+3. Authentication -> Providers -> Email: keep enabled. For easy signup turn OFF "Confirm email".
+4. Project Settings -> API: copy the Project URL and the anon public key into config.js
+   (never use the service_role key).
+5. Upload this whole folder to GitHub Pages / Netlify / Cloudflare Pages (HTTPS), or test locally:
+   python -m http.server 8000  ->  http://localhost:8000
+6. Authentication -> URL Configuration: add your site address as Site URL.
+7. Everyone opens the same address, signs up, picks a username, and meets in the same rooms.
+   Install on phones/PCs like the offline version (Add to Home Screen / Install app).
 
-Notes: works offline after the first visit. Profile, tasks, stats and settings are saved on the device.
-Accounts, live multiplayer and cross-device chat need an online backend and are not in this offline package.
+Notes: chat is live only (not stored). Friends are saved in each profile. If config.js is not filled in, the app runs in offline guest mode.

@@ -1,3 +1,2 @@
-// Paste your Supabase values here (Project Settings -> API). Use the anon/public key, never the service_role key.
-window.SUPABASE_URL = 'YOUR_SUPABASE_URL';
-window.SUPABASE_ANON_KEY = 'YOUR_SUPABASE_ANON_KEY';
+window.SUPABASE_URL = 'https://ltdpvngzejefkxduutpj.supabase.co';
+window.SUPABASE_ANON_KEY = 'sb_publishable_697JyC9ym59JdtiCGOCtbQ_tYCkTXD4';
